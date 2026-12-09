@@ -469,7 +469,7 @@ function drawPlanner(el){
   else if(a==='clear'){Object.assign(PS,{q:'',pri:'',cat:'',stat:''});drawPlanner(el)}
   else if(!x)return;else if(a==='toggle')Tasks.toggle(id);
   else if(a.startsWith('t-'))Timer.act(a,x);else if(a==='cycle')Tasks.update(id,{status:{todo:'progress',progress:'done',done:'todo'}[st(x)]});
-  else if(a==='edit')editor(x);else if(a==='dup'){Tasks.dup(id);UI.toast('Task duplicated')}
+  else if(a==='sessions')taskSessions(x);else if(a==='edit')editor(x);else if(a==='dup'){Tasks.dup(id);UI.toast('Task duplicated')}
   else if(a==='del')UI.modal({title:'Delete task?',body:`<p class="muted">“${esc(x.title)}” will be permanently removed.</p>`,confirm:'Delete',onConfirm:()=>{Tasks.del(id);UI.toast('Task deleted')}})};
  /* drag and drop: reorder rows (switches to manual sort) or drop on Today / Tomorrow to reschedule */
  el.ondragstart=e=>{const r=e.target.closest('.task');if(!r)return;dragId=r.dataset.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId);setTimeout(()=>r.classList.add('dragging'))};
@@ -500,7 +500,7 @@ function drawBody(){
  a.sort(PS.view==='done'&&PS.sort==='date'?(x,y)=>(y.doneAt||0)-(x.doneAt||0):cmp);planIds=a.map(x=>x.id);
  const grp=PS.sort==='date'&&PS.view!=='done',lbl=d=>d<t?'Overdue':d===t?'Today':d===tm?'Tomorrow':new Date(d+'T00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
  const ib=p=>icon(p),row=x=>{const s=st(x),late=s!=='done'&&x.date<t;
-  const bs=[UI.badge(PRL[x.priority]||'Medium',PRIK[x.priority]),`<button class="badge ${STK[s]}" data-a="cycle" data-id="${x.id}" title="Change status">${STL[s]}</button>`,x.category&&UI.badge(x.category),x.time&&UI.badge(hm(x.time)),!grp&&UI.badge(lbl(x.date)+(late?'':''),late?'bad':''),x.repeat&&UI.badge(REP[x.repeat]),x.notes&&UI.badge('Notes'),Timer.badge(x)].filter(Boolean).join('');
+  const bs=[UI.badge(PRL[x.priority]||'Medium',PRIK[x.priority]),`<button class="badge ${STK[s]}" data-a="cycle" data-id="${x.id}" title="Change status">${STL[s]}</button>`,x.category&&UI.badge(x.category),x.time&&UI.badge(hm(x.time)),!grp&&UI.badge(lbl(x.date)+(late?'':''),late?'bad':''),x.repeat&&UI.badge(REP[x.repeat]),x.notes&&UI.badge('Notes'),Timer.badge(x),`<button class="badge" data-a="sessions" data-id="${esc(x.id)}">Sessions</button>`].filter(Boolean).join('');
   return `<div class="task${Timer.on(x.id)?' tracking':''}" draggable="true" data-id="${x.id}"><input type="checkbox" ${s==='done'?'checked':''} data-a="toggle" data-id="${x.id}" aria-label="Complete ${esc(x.title)}"><div style="min-width:0"><div class="ttitle ${s==='done'?'done':''}" data-a="edit" data-id="${x.id}">${esc(x.title)}</div>${x.description?`<div class="muted small clamp">${esc(x.description)}</div>`:''}<div class="meta">${bs}</div>${Timer.ctl(x)}</div>
   <div class="acts"><button class="btn icon ghost" data-a="edit" data-id="${x.id}" aria-label="Edit task">${ib('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</button><button class="btn icon ghost" data-a="dup" data-id="${x.id}" aria-label="Duplicate task">${ib('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 012-2h9"/>')}</button><button class="btn icon ghost" data-a="del" data-id="${x.id}" aria-label="Delete task">${ib('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>')}</button></div></div>`};
  let body='';
@@ -1137,6 +1137,52 @@ const Timer={
  byDay(from,to){const m={};Timer.each(from,to,(s,d,ms)=>m[d]=(m[d]||0)+ms);return m},
  byCategory(from,to){const m={};Timer.each(from,to,(s,d,ms)=>{const k=s.category||'Uncategorized';m[k]=(m[k]||0)+ms});return m}
 };
+/* Local wall-clock values for editing, including the precision of timer records. */
+function sessionTime(ms){
+ const date=new Date(ms);
+ return iso(date)+'T'+date.toTimeString().slice(0,8)+'.'+String(date.getMilliseconds()).padStart(3,'0');
+}
+function taskSessions(task){
+ const sessions=DB.get('sessions').filter(s=>s.taskId===task.id).sort((a,b)=>b.start-a.start);
+ const total=sessions.reduce((sum,s)=>sum+s.duration,0);
+ const stamp=ms=>new Date(ms).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'});
+ const rows=sessions.map((s,i)=>`<div class="li"><div style="flex:1"><strong>${esc(stamp(s.start))} – ${esc(stamp(s.end))}</strong><div class="muted small">${Timer.fmt(s.duration)} active</div></div><div class="qa"><button class="btn" data-edit="${i}">Edit</button><button class="btn" data-delete="${i}">Delete</button></div></div>`).join('');
+ const w=UI.modal({title:task.title+' · Sessions',confirm:'Done',body:`<p>${sessions.length} recorded · ${Timer.fmt(total)} total</p>${Timer.on(task.id)?'<p class="muted">Finish the active timer to edit its session.</p>':''}${rows||'<p class="muted">No sessions recorded yet.</p>'}<button class="btn" data-add>Add session</button>`});
+ w.querySelector('.row > button').hidden=true;
+ w.addEventListener('click',e=>{
+  const b=e.target.closest('[data-edit],[data-delete],[data-add]');if(!b)return;
+  if(b.hasAttribute('data-delete')){
+   const session=sessions[+b.dataset.delete];
+   UI.modal({title:'Delete session?',confirm:'Delete session',body:`<p>Remove the session starting ${esc(stamp(session.start))} from this task and its study totals?</p>`,onConfirm:()=>{
+    DB.set('sessions',DB.get('sessions').filter(s=>s.id!==session.id||s.taskId!==task.id));
+    w.remove();taskSessions(task);
+   }});
+  }else sessionEditor(task,sessions[b.dataset.edit],()=>{w.remove();taskSessions(task)});
+ });
+}
+function sessionEditor(task,session,refresh){
+ const now=Date.now();
+ const segments=session?.segments?.length?session.segments:session?[[session.start,session.start+session.duration]]:[[now-60000,now]];
+ const input=(label,id,ms)=>fld(label,id,`<input class="input" type="datetime-local" step="any" id="${id}" value="${sessionTime(ms)}" required>`);
+ const fields=segments.map(([a,b],i)=>`<fieldset style="min-width:0"><legend>${segments.length===1?'Session':'Active interval '+(i+1)}</legend>${input('Start','ss-a'+i,a)}${input('End','ss-b'+i,b)}</fieldset>`).join('');
+ const tail=session && session.end>segments[segments.length-1][1];
+ UI.modal({title:session?'Edit session':'Add session',confirm:'Save session',body:`<div style="display:grid;gap:12px">${fields}${tail?input('Finished while paused','ss-finish',session.end):''}<div role="alert" class="muted" id="ss-error"></div></div>`,onConfirm:w=>{
+  const read=(id,original)=>{const value=w.querySelector('#'+id).value;
+   // Keep the original instant for an unchanged time during a daylight-saving transition.
+   return value && sessionTime(new Date(value).getTime())===sessionTime(original)?original:new Date(value).getTime()};
+  const fail=msg=>{w.querySelector('#ss-error').textContent=msg;return false};
+  const ranges=segments.map(([a,b],i)=>[read('ss-a'+i,a),read('ss-b'+i,b)]);
+  if(ranges.some(([a,b],i)=>!Number.isFinite(a)||!Number.isFinite(b)||b<a||(i>0&&a<ranges[i-1][1])))return fail('Enter valid start and end times in chronological order. Active intervals cannot overlap.');
+  const start=ranges[0][0],last=ranges[ranges.length-1][1],end=tail?read('ss-finish',session.end):last;
+  if(!Number.isFinite(end)||end<last||end>Date.now())return fail('The finish time must follow the active intervals and cannot be in the future.');
+  const duration=ranges.reduce((sum,[a,b])=>sum+b-a,0);
+  if(duration<1000)return fail('Record at least one second of active time.');
+  const all=DB.get('sessions');
+  if(session&&!all.includes(session))return fail('This session changed elsewhere. Reopen Sessions to see the latest version.');
+  const rec={...(session||{id:DB.uid(),taskId:task.id,title:task.title,category:task.category||''}),start,end,day:iso(start),duration,segments:ranges};
+  DB.set('sessions',session?all.map(s=>s===session?rec:s):[...all,rec]);refresh();
+ }});
+}
 $('#tmr').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,t=Timer.get();if(!t)return;
  if(a==='t-go')goTask(t.taskId);else if(a==='t-cat')Timer.catModal('Study category',t.category,'Save',c=>{const n=Timer.get();if(n)DB.set('timer',{...n,category:c})});else Timer.act(a)});
 DB.on(()=>Timer.bar());Timer.bar();
