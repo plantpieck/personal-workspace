@@ -246,6 +246,7 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:5px;p
 .accent-picker input::-moz-color-swatch{border:0;border-radius:50%}
 .accent-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .accent-form .input{width:13em;max-width:100%}
+.subject-dot{display:inline-block;width:.75em;height:.75em;border-radius:50%;margin-right:.4em;border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -275,7 +276,7 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:5px;p
 
 <script>
 /* ---------- Core: store (local persistence) ---------- */
-const Store=(()=>{const K='workspace:prefs:v1',def={theme:'system',accent:'teal',density:'comfortable',collapsed:false,notifs:[],name:'You',weekStart:'mon',defPri:'medium',calView:'month',dateFmt:'auto',timeFmt:'auto',remind:true,remTime:'09:00',defRem:10,lastExport:'',rules:null,notifSrc:null};let s={...def};
+const Store=(()=>{const K='workspace:prefs:v1',def={theme:'system',accent:'teal',subjectColours:{},density:'comfortable',collapsed:false,notifs:[],name:'You',weekStart:'mon',defPri:'medium',calView:'month',dateFmt:'auto',timeFmt:'auto',remind:true,remTime:'09:00',defRem:10,lastExport:'',rules:null,notifSrc:null};let s={...def};
  try{Object.assign(s,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
  const subs=[];return{get:k=>s[k],all:()=>s,set(k,v){s[k]=v;try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}subs.forEach(f=>f(k))},on:f=>subs.push(f)}})();
 
@@ -1005,13 +1006,50 @@ const anRows=(rows,color)=>{if(!rows.length)return anNone;const m=Math.max(...ro
 const anK=(l,v,s)=>`<div class="card"><h3>${l}</h3><div class="stat">${v}</div><span class="muted small">${s||'&nbsp;'}</span></div>`;
 const anP=p=>p==null?'—':p+'%';
 
+const subjectLabel=name=>String(name||'').trim()||'Uncategorized';
+const subjectKey=name=>subjectLabel(name).toLowerCase();
+function subjectColour(name){
+ const key=subjectKey(name),saved=Store.get('subjectColours')||{};
+ if(Object.hasOwn(saved,key)&&isAccentHex(saved[key]))return saved[key];
+ const palette=['#4575bf','#cf7043','#248767','#9562ba','#c54f78','#978020','#388f9d','#6d76b8','#a85a40','#719148','#a45699','#547b96'];
+ let hash=0;for(const letter of key)hash=(Math.imul(hash,31)+letter.codePointAt(0))>>>0;
+ return palette[hash%palette.length];
+}
+function subjectColoursDialog(){
+ const names=new Map();
+ for(const name of [...Timer.cats(),'Uncategorized'])if(!names.has(subjectKey(name)))names.set(subjectKey(name),subjectLabel(name));
+ const labels=[...names.values()].sort((a,b)=>a.localeCompare(b));
+ UI.modal({title:'Subject colours',body:labels.map((name,i)=>`<label class="set accent-picker"><span>${esc(name)}</span><input type="color" data-subject="${i}" value="${subjectColour(name)}"></label>`).join(''),onConfirm:w=>{
+  const colours={...Store.get('subjectColours')};
+  w.querySelectorAll('[data-subject]').forEach(input=>{
+   const name=labels[Number(input.dataset.subject)];
+   if(input.value!==subjectColour(name))Object.defineProperty(colours,subjectKey(name),{value:input.value,enumerable:true,configurable:true,writable:true});
+  });
+  Store.set('subjectColours',colours);
+  if(route()==='analytics'){const el=$('#main'),scroll=el.scrollTop;drawAnalytics(el);el.scrollTop=scroll}
+ }});
+}
+function subjectChart(stats,buckets){
+ if(!stats.total)return anNone;
+ const peak=Math.max(...Object.values(stats.days)),width=600/buckets.length;
+ const bars=buckets.map((bucket,i)=>{
+  let top=140;
+  return stats.cats.map(cat=>{
+   const ms=cat.days[bucket.from];if(!ms)return '';
+   const height=ms/peak*136;top-=height;
+   return `<rect x="${(i+0.15)*width}" y="${top}" width="${width*0.7}" height="${height}" fill="${subjectColour(cat.l)}"><title>${esc(bucket.title)} · ${esc(cat.l)} · ${stFmt(ms)}</title></rect>`;
+  }).join('');
+ }).join('');
+ const legend=stats.cats.map(cat=>`<span><i class="subject-dot" style="background:${subjectColour(cat.l)}"></i>${esc(cat.l)}</span>`).join('');
+ return `<svg class="hchart" role="img" aria-label="Daily study time by subject" viewBox="0 0 600 140" preserveAspectRatio="none">${bars}</svg>${anAxis(buckets.map(b=>b.label))}<div class="qa">${legend}</div>`;
+}
 function drawAnalytics(el){
  const r=ANS.range,t=todayStr(),b=anBuckets(r),from=b[0].from,unit=r==='year'?'month':'day',plabel={week:'last 7 days',month:'last 30 days',year:'last 12 months'}[r],inR=(d,a,z)=>d&&d>=a&&d<=z;
  /* productivity */
  const tasks=DB.get('tasks'),isDone=x=>st(x)==='done',dd=x=>isDone(x)?(x.doneAt?iso(x.doneAt):x.date):null;
  const rate=(a,z)=>{const l=tasks.filter(x=>inR(x.date,a,z)),d=l.filter(isDone).length;return{d,n:l.length,p:l.length?Math.round(d/l.length*100):null}};
  const completed=b.map(k=>tasks.filter(x=>inR(dd(x),k.from,k.to)).length),rates=b.map(k=>rate(k.from,k.to).p||0),per=rate(from,t),wk=rate(weekStart(t),t),mo=rate(t.slice(0,8)+'01',t),pt=tasks.filter(x=>inR(x.date,from,t));
- const grp=(f,order)=>{const m={};pt.forEach(x=>{const k=f(x);(m[k]??={t:0,d:0}).t++;if(isDone(x))m[k].d++});return Object.entries(m).sort((a,c)=>order?order.indexOf(a[0])-order.indexOf(c[0]):c[1].t-a[1].t).slice(0,8).map(([k,v])=>({l:k,v:v.t,t:v.d+'/'+v.t}))};
+ const grp=(f,order)=>{const m=Object.create(null);pt.forEach(x=>{const label=f(x),k=subjectKey(label);(m[k]??={label,t:0,d:0}).t++;if(isDone(x))m[k].d++});return Object.entries(m).sort((a,c)=>order?order.indexOf(a[1].label)-order.indexOf(c[1].label):c[1].t-a[1].t).slice(0,8).map(([k,v])=>({l:v.label,v:v.t,t:v.d+'/'+v.t}))};
  const pc={high:'var(--bad)',medium:'var(--warn)',low:'var(--ok)'};
  /* habits */
  const H=Habits.all(),agg=(a,z)=>{let d=0,e=0;H.forEach(h=>{const q=Habits.range(h,a,z);d+=q.done;e+=q.exp});return e>0?Math.min(100,Math.round(d/e*100)):null};
@@ -1030,7 +1068,7 @@ function drawAnalytics(el){
  ${sec('Productivity',`<div class="grid sgrid">${anK('Tasks completed',completed.reduce((a,c)=>a+c,0),plabel)}${anK('Completion rate',anP(per.p),per.n?per.d+' of '+per.n+' tasks due':'No tasks due')}${anK('This week',anP(wk.p),wk.n?wk.d+' of '+wk.n+' tasks':'No tasks')}${anK('This month',anP(mo.p),mo.n?mo.d+' of '+mo.n+' tasks':'No tasks')}</div>
   <div class="grid agrid"><div class="card"><h3>Tasks completed per ${unit}</h3>${anBars(completed,b,'var(--accent)',{aria:'Tasks completed'})}</div>
   <div class="card"><h3>Completion rate per ${unit}</h3>${anLine(rates,b,'var(--accent)','Completion rate')}</div>
-  <div class="card"><h3>Tasks by category</h3>${anRows(grp(x=>x.category||'Uncategorized'),'var(--accent)')}<span class="muted small">Completed / total, tasks due in this period</span></div>
+  <div class="card"><div class="split"><h3>Tasks by category</h3><button class="btn" data-subject-colours>Subject colours</button></div>${anRows(grp(x=>subjectLabel(x.category)).map(row=>({...row,c:subjectColour(row.l)})),'var(--accent)')}<span class="muted small">Completed / total, tasks due in this period</span></div>
   <div class="card"><h3>Tasks by priority</h3>${anRows(grp(x=>PRL[x.priority]||'Medium',['High','Medium','Low']).map(x=>({...x,c:pc[x.l.toLowerCase()]})),'var(--accent)')}<span class="muted small">Completed / total, tasks due in this period</span></div></div>`)}
  ${studySection()}
  ${sec('Habits',H.length?`<div class="grid sgrid">${anK('Habit completion',anP(agg(from,t)),'Scheduled check-ins done, '+plabel)}${anK('Current streak',topC&&topC.s.cur?topC.s.cur+' '+topC.s.unit+(topC.s.cur===1?'':'s'):'—',topC&&topC.s.cur?esc(topC.h.name):'Best of all habits')}${anK('Longest streak',topB&&topB.s.best?topB.s.best+' '+topB.s.unit+(topB.s.best===1?'':'s'):'—',topB&&topB.s.best?esc(topB.h.name):'Best of all habits')}${anK('Weekly consistency',anP(agg(weekStart(t),t)),'This week')}${anK('Monthly consistency',anP(agg(t.slice(0,8)+'01',t)),'This month')}</div>
@@ -1045,7 +1083,7 @@ function drawAnalytics(el){
   <div class="card"><h3>By type</h3>${anRows(cnt(a=>ATYPE[a.type]||'Other'),'var(--accent)')}</div>
   <div class="card"><h3>By country</h3>${anRows(cnt(a=>a.country),'var(--accent)')}</div></div>`
   :UI.empty('<path d="M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4"/>','No opportunities yet','Add applications to see status, type and country breakdowns.','<a class="btn" href="#/applications">Open Applications</a>'))}</div>`;
- el.onclick=e=>{const sb=e.target.closest('[data-sa]');if(sb&&!sb.disabled){studyAct(sb.dataset.sa,sb.dataset.v);const sc=el.scrollTop;drawAnalytics(el);el.scrollTop=sc;return}const x=e.target.closest('[data-a="range"]');if(x){ANS.range=x.dataset.v;drawAnalytics(el)}};
+ el.onclick=e=>{if(e.target.closest('[data-subject-colours]'))return subjectColoursDialog();const sb=e.target.closest('[data-sa]');if(sb&&!sb.disabled){studyAct(sb.dataset.sa,sb.dataset.v);const sc=el.scrollTop;drawAnalytics(el);el.scrollTop=sc;return}const x=e.target.closest('[data-a="range"]');if(x){ANS.range=x.dataset.v;drawAnalytics(el)}};
 }
 /* ---------- Study time analytics: computed only from saved sessions (never from task counts or planned time) ----------
    Rule 1 (time):     each active work interval is assigned to the local calendar date on which it happened; an interval crossing
@@ -1054,8 +1092,8 @@ function drawAnalytics(el){
    Planned time:      only Calendar events in the Study category that have both a start and an end time (repeats expanded). */
 const SA={p:'week',off:0};
 const stFmt=ms=>{if(ms<=0)return'0m';if(ms<60000)return Math.round(ms/1000)+'s';const m=Math.round(ms/60000),h=Math.floor(m/60);return h?`${h}h ${m%60}m`:`${m}m`};
-function studyCalc(from,to){const days={},cats={};let total=0,carry=0,count=0,dur=0,over=0;
- Timer.each(from,to,(s,d,ms)=>{days[d]=(days[d]||0)+ms;total+=ms;const k=(s.category||'').trim()||'Uncategorized',lk=k.toLowerCase();(cats[lk]??={l:k,ms:0}).ms+=ms;if((s.day||iso(s.start))<from)carry+=ms});
+function studyCalc(from,to){const days={},cats=Object.create(null);let total=0,carry=0,count=0,dur=0,over=0;
+ Timer.each(from,to,(s,d,ms)=>{days[d]=(days[d]||0)+ms;total+=ms;const k=(s.category||'').trim()||'Uncategorized',lk=k.toLowerCase();const cat=cats[lk]??={l:k,ms:0,days:{}};cat.ms+=ms;cat.days[d]=(cat.days[d]||0)+ms;if((s.day||iso(s.start))<from)carry+=ms});
  const list=DB.get('sessions').filter(s=>{const d=s.day||iso(s.start);return d>=from&&d<=to});
  list.forEach(s=>{count++;dur+=s.duration;if(iso(s.end)>to)over++});
  return{total,carry,over,count,avg:count?dur/count:0,days,cats:Object.values(cats).sort((a,b)=>b.ms-a.ms),list:list.sort((a,b)=>b.start-a.start)}}
@@ -1081,15 +1119,15 @@ function studySection(){
  const cmpB=SA.p==='month'?weekB:dayB.map(b=>({...b,label:SA.p==='day'?'This day':L(b.from,{weekday:'short',day:'numeric'})}));
  const pl=studyPlanned(r.from,r.to),mx=Math.max(1,...cmpB.map(b=>Math.max(stSum(pl.days,b.from,b.to),stSum(c.days,b.from,b.to))));
  const bw=(v)=>Math.round(v/mx*100);
- const chart=SA.p==='day'?'':`<div class="card"><h3>Study time per day</h3>${anBars(dayB.map(b=>(c.days[b.from]||0)/60000),dayB,'var(--accent)',{aria:'Study time per day',fmt:v=>stFmt(v*60000)})}</div>`;
+ const chart=SA.p==='day'?'':`<div class="card"><h3>Study time per day</h3>${subjectChart(c,dayB)}</div>`;
  const weekly=SA.p==='month'?`<div class="card"><h3>Weekly totals</h3>${weekB.map(b=>{const v=stSum(c.days,b.from,b.to);return `<div class="hrw wide"><span>${b.label}</span><div class="bar"><i style="width:${bw(v)}%"></i></div><b>${stFmt(v)}</b></div>`}).join('')}<span class="muted small">Weeks at the start or end of the month only include days inside this month.</span></div>`:'';
- const cats=`<div class="card"><h3>By category</h3>${c.cats.length?c.cats.map(x=>`<div class="hrw wide"><span title="${esc(x.l)}">${esc(x.l)}</span><div class="bar"><i style="width:${Math.round(x.ms/c.cats[0].ms*100)}%"></i></div><b>${stFmt(x.ms)} · ${Math.round(x.ms/c.total*100)}%</b></div>`).join(''):'<p class="muted small an-none">No study time in this period.</p>'}</div>`;
+ const cats=`<div class="card"><h3>By category</h3>${c.cats.length?c.cats.map(x=>`<div class="hrw wide"><span title="${esc(x.l)}">${esc(x.l)}</span><div class="bar"><i style="background:${subjectColour(x.l)};width:${Math.round(x.ms/c.cats[0].ms*100)}%"></i></div><b>${stFmt(x.ms)} · ${Math.round(x.ms/c.total*100)}%</b></div>`).join(''):'<p class="muted small an-none">No study time in this period.</p>'}</div>`;
  const cmp=`<div class="card"><h3>Planned vs actual</h3>${pl.n?`<div class="split"><div><span class="muted small">Planned (Calendar Study events)</span><div class="stat">${stFmt(pl.total)}</div></div><div style="text-align:right"><span class="muted small">Actual (tracked sessions)</span><div class="stat">${stFmt(c.total)}</div></div></div>`
   +cmpB.map(b=>{const p=stSum(pl.days,b.from,b.to),a=stSum(c.days,b.from,b.to);return `<div class="pvrow"><span>${b.label}</span><div><div class="bar pl" title="Planned"><i style="width:${bw(p)}%"></i></div><div class="bar" title="Actual"><i style="width:${bw(a)}%"></i></div></div><b class="small">${stFmt(p)} / ${stFmt(a)}</b></div>`}).join('')
   +`<span class="muted small">Dashed bar = planned, solid bar = actually tracked. Actual includes all tracked time, not only time inside planned blocks.</span>`
   :'<p class="muted small an-none">No planned durations in this period. Tasks only have a start time, so only Calendar events in the Study category with a start and end time count as planned study time.</p>'}</div>`;
  const sr=s=>{const sd=s.day||iso(s.start),ed=iso(s.end),tm=x=>hm(new Date(x).toTimeString().slice(0,5)),ps=s.segments&&s.segments.length>1?s.segments.length-1:0;
-  return `<div class="li"><div style="flex:1;min-width:0"><div>${esc(s.title||'Task')}</div><div class="muted small">${fmtDate(sd,true)}, ${tm(s.start)} to ${ed!==sd?fmtDate(ed,true)+', ':''}${tm(s.end)}${ps?`, ${ps} pause${ps===1?'':'s'}`:''}</div></div>${UI.badge(s.category||'Uncategorized')}<b>${stFmt(s.duration)}</b></div>`};
+  return `<div class="li"><div style="flex:1;min-width:0"><div>${esc(s.title||'Task')}</div><div class="muted small">${fmtDate(sd,true)}, ${tm(s.start)} to ${ed!==sd?fmtDate(ed,true)+', ':''}${tm(s.end)}${ps?`, ${ps} pause${ps===1?'':'s'}`:''}</div></div><span class="badge"><i class="subject-dot" style="background:${subjectColour(s.category)}"></i>${esc(subjectLabel(s.category))}</span><b>${stFmt(s.duration)}</b></div>`};
  const notes=[c.carry>0?`Includes ${stFmt(c.carry)} from a session that started on an earlier day.`:'',c.over>0?`${c.over} session${c.over===1?'':'s'} continue${c.over===1?'s':''} past the end of this period; only the time inside it is counted.`:''].filter(Boolean);
  const nav=`<div class="qa"><button class="btn icon" data-sa="n" data-v="-1" aria-label="Previous period">‹</button><button class="btn" data-sa="n" data-v="0" ${SA.off?'':'disabled'}>${{day:'Today',week:'This week',month:'This month'}[SA.p]}</button><button class="btn icon" data-sa="n" data-v="1" aria-label="Next period" ${SA.off<0?'':'disabled'}>›</button><strong style="margin-left:6px">${r.label}</strong></div>`;
  return H+`<div class="grid sgrid">${kp('Today',td)}${kp('This week',w)}${kp('This month',m)}</div>
@@ -1336,7 +1374,7 @@ function fmtDate(s,short,f){if(!s)return '';f=f||Store.get('dateFmt');const[y,m,
  if(f==='dmy')return short?`${d}/${m}`:`${d}/${m}/${y}`;if(f==='mdy')return short?`${m}/${d}`:`${m}/${d}/${y}`;if(f==='ymd')return short?`${m}-${d}`:s;
  return dt.toLocaleDateString(undefined,f==='long'?{day:'numeric',month:'long',...(short?{}:{year:'numeric'})}:{month:'short',day:'numeric',...(short?{}:{year:'numeric'})})}
 /* settings that are exported/imported, with validators */
-const SETSPEC={theme:v=>['system','light','dark'].includes(v),accent:v=>['teal','indigo','amber'].includes(v)||isAccentHex(v),density:v=>['comfortable','compact'].includes(v),name:v=>typeof v==='string'&&v.length<=60,
+const SETSPEC={subjectColours:v=>isObj(v)&&Object.values(v).every(isAccentHex),theme:v=>['system','light','dark'].includes(v),accent:v=>['teal','indigo','amber'].includes(v)||isAccentHex(v),density:v=>['comfortable','compact'].includes(v),name:v=>typeof v==='string'&&v.length<=60,
  weekStart:v=>['mon','sun','sat'].includes(v),defPri:v=>['low','medium','high'].includes(v),calView:v=>['month','week','day'].includes(v),dateFmt:v=>['auto','dmy','mdy','ymd','long'].includes(v),
  timeFmt:v=>['auto','12','24'].includes(v),remind:v=>typeof v==='boolean',remTime:v=>typeof v==='string'&&/^\d{2}:\d{2}$/.test(v),defRem:v=>Number.isInteger(v)&&v>=-1&&v<=525600,rules:v=>v===null||validRules(v),notifSrc:v=>v===null||(isObj(v)&&Object.values(v).every(b=>typeof b==='boolean'))};
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s+'T00:00'));
@@ -1402,7 +1440,7 @@ function clearFlow(){UI.modal({title:'Clear all data?',confirm:'Delete everythin
   onConfirm:w=>{if(w.querySelector('#x-confirm').value.trim()!=='DELETE')return bad('Type DELETE to confirm');
    if(!Backups.add('Automatic backup before clearing data',true))return bad('Couldn’t save a safety backup (storage full). Export your data first.');
    ['tasks','habits','events','apps','meals','notes','sessions','hentries'].forEach(k=>DB.set(k,[]));['daily','goals','fired'].forEach(k=>DB.set(k,{}));DB.set('timer',null);Store.set('notifs',[]);
-   if(w.querySelector('#x-settings').checked)Object.entries({theme:'system',accent:'teal',density:'comfortable',name:'You',weekStart:'mon',defPri:'medium',calView:'month',dateFmt:'auto',timeFmt:'auto',remind:true,remTime:'09:00',defRem:10,rules:null,notifSrc:null}).forEach(([k,v])=>Store.set(k,v));
+   if(w.querySelector('#x-settings').checked)Object.entries({theme:'system',accent:'teal',subjectColours:{},density:'comfortable',name:'You',weekStart:'mon',defPri:'medium',calView:'month',dateFmt:'auto',timeFmt:'auto',remind:true,remTime:'09:00',defRem:10,rules:null,notifSrc:null}).forEach(([k,v])=>Store.set(k,v));
    UI.toast('All data cleared');refreshSettings()}})}
 function restoreFlow(id){const b=Backups.list().find(x=>x.id===id);if(!b)return;
  UI.modal({title:'Restore this backup?',confirm:'Restore',body:`<p class="muted">“${esc(b.label)}” from ${esc(new Date(b.at).toLocaleString())}<br>${esc(counts(b.payload))}.<br><br>Your current data will be replaced. A safety backup of it is saved first.</p>`,
@@ -1447,7 +1485,7 @@ function drawSettings(el){
  const dfs={auto:'Automatic',dmy:'Day/Month/Year',mdy:'Month/Day/Year',ymd:'Year-Month-Day',long:'Long'};
  const permUi=perm==='granted'?UI.badge('Allowed','ok'):perm==='denied'?UI.badge('Blocked in browser','warn'):perm==='default'?'<button class="btn" data-a="perm">Allow notifications</button>':UI.badge('Not supported');
  el.innerHTML=`<div class="page">${pageHead('Settings','Saved on this device only. Nothing is sent anywhere.')}
- <div class="card"><h2>Appearance</h2>${row('Theme','',seg('theme',[['system','System'],['light','Light'],['dark','Dark']]))}${row('Accent colour','',seg('accent',[['teal','Teal'],['indigo','Indigo'],['amber','Amber']]))}${row('Custom colour','Enter a HEX or RGB value, e.g. #8B5CF6 or rgb(139, 92, 246).',customAccent)}${row('Density','Compact tightens spacing.',seg('density',[['comfortable','Comfortable'],['compact','Compact']]))}</div>
+ <div class="card"><h2>Appearance</h2>${row('Theme','',seg('theme',[['system','System'],['light','Light'],['dark','Dark']]))}${row('Accent colour','',seg('accent',[['teal','Teal'],['indigo','Indigo'],['amber','Amber']]))}${row('Custom colour','Enter a HEX or RGB value, e.g. #8B5CF6 or rgb(139, 92, 246).',customAccent)}${row('Subject colours','Used in task and study analytics.','<button class="btn" data-a="subject-colours">Edit colours</button>')}${row('Density','Compact tightens spacing.',seg('density',[['comfortable','Comfortable'],['compact','Compact']]))}</div>
  <div class="card"><h2>General</h2>${row('Display name','Used in the Dashboard greeting.',`<input class="input" id="p-name" value="${esc(Store.get('name'))}" style="max-width:200px" aria-label="Display name">`)}
   ${row('Start of week','Affects calendar, weekly stats and streaks.',seg('weekStart',[['mon','Monday'],['sun','Sunday'],['sat','Saturday']]))}${row('Default task priority','',seg('defPri',[['low','Low'],['medium','Medium'],['high','High']]))}
   ${row('Default calendar view','',seg('calView',[['month','Month'],['week','Week'],['day','Day']]))}
@@ -1481,7 +1519,8 @@ function drawSettings(el){
  const keep=()=>{const s=el.scrollTop;drawSettings(el);el.scrollTop=s};
  el.onclick=e=>{const sb=e.target.closest('.seg button');if(sb){setPref(sb.parentElement.dataset.k,sb.dataset.v);return keep()}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='export'){download('workspace-backup-'+todayStr()+'.json',buildBackup());Store.set('lastExport',new Date().toISOString());UI.toast('Exported');keep()}
+  if(a==='subject-colours')subjectColoursDialog();
+  else if(a==='export'){download('workspace-backup-'+todayStr()+'.json',buildBackup());Store.set('lastExport',new Date().toISOString());UI.toast('Exported');keep()}
   else if(a==='import')$('#impf',el).click();
   else if(a==='backup'){UI.toast(Backups.add('Manual backup '+stamp())?'Backup created':'Not enough browser storage. Export a file instead.');keep()}
   else if(a==='restore')restoreFlow(b.dataset.id);
