@@ -56,7 +56,7 @@ main{overflow:auto;padding:var(--s6) var(--s5)}
 .input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
 .field{display:flex;flex-direction:column;gap:var(--s1)}.field label{font-size:12px;color:var(--muted)}
 .badge{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:99px;font-size:12px;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
-.badge.accent{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.badge.accent{background:var(--accent-soft);color:var(--accent-text,var(--accent));border-color:transparent}
 .badge.ok{color:var(--ok)}.badge.warn{color:var(--warn)}.badge.bad{color:var(--bad)}
 .bar{height:6px;border-radius:99px;background:var(--sunk);overflow:hidden;border:1px solid var(--line)}
 .bar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
@@ -66,7 +66,7 @@ main{overflow:auto;padding:var(--s6) var(--s5)}
 .menu.open{display:block}
 .menu .item{display:flex;width:100%;gap:var(--s2);align-items:center;padding:8px var(--s3);border:0;background:none;border-radius:6px;text-align:left;cursor:pointer}
 .menu .item:hover{background:var(--sunk)}
-.menu .item.sel{color:var(--accent);font-weight:500}
+.menu .item.sel{color:var(--accent-text,var(--accent));font-weight:500}
 .menu .title{padding:8px var(--s3) 4px;font-size:12px;color:var(--muted)}
 .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--bad);border:2px solid var(--bg)}
 .modal-wrap{position:fixed;inset:0;background:rgba(10,14,12,.5);display:flex;align-items:center;justify-content:center;padding:var(--s4);z-index:100}
@@ -75,7 +75,7 @@ main{overflow:auto;padding:var(--s6) var(--s5)}
 .toasts{position:fixed;bottom:var(--s4);right:var(--s4);display:flex;flex-direction:column;gap:var(--s2);z-index:120}
 .toast{background:var(--text);color:var(--bg);padding:10px 14px;border-radius:8px;box-shadow:var(--shadow)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;background:var(--surface);padding:6px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);font-weight:500}
+.seg button{border:0;background:var(--surface);padding:6px 14px;cursor:pointer}.seg button[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-text,var(--accent));font-weight:500}
 .set{display:flex;justify-content:space-between;align-items:center;gap:var(--s4);padding:var(--s3) 0;border-top:1px solid var(--line);flex-wrap:wrap}.set:first-of-type{border-top:0}
 .split{display:flex;justify-content:space-between;align-items:center}
 .qa{display:flex;flex-wrap:wrap;gap:var(--s2)}
@@ -88,7 +88,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px;cursor:po
 .done{text-decoration:line-through;color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:var(--s2)}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;cursor:pointer;font-size:12px}
-.chip[aria-pressed=true]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chip[aria-pressed=true]{background:var(--accent-soft);color:var(--accent-text,var(--accent));border-color:transparent}
 .tiles{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 .tile{background:var(--sunk);border-radius:8px;padding:var(--s3);display:flex;flex-direction:column;gap:var(--s2);align-items:flex-start}
 @media(max-width:980px){.cols{grid-template-columns:1fr}}
@@ -152,7 +152,7 @@ textarea.input{height:auto;padding:8px 12px;resize:vertical;line-height:1.4}
 .tgw{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .tgs{position:sticky;top:0;z-index:3;background:var(--surface)}
 .tgh{display:grid;border-bottom:1px solid var(--line)}
-.tgd{border:0;background:none;padding:8px;cursor:pointer;color:var(--muted);font-size:12px}.tgd b{display:block;font-size:16px;color:var(--text)}.tgd.today b{color:var(--accent)}
+.tgd{border:0;background:none;padding:8px;cursor:pointer;color:var(--muted);font-size:12px}.tgd b{display:block;font-size:16px;color:var(--text)}.tgd.today b{color:var(--accent-text,var(--accent))}
 .ad>span{font-size:11px;color:var(--muted);padding:4px}.ad>div{padding:2px;display:grid;gap:2px;align-content:start}
 .tg{display:grid}.tgt div{height:48px;font-size:11px;color:var(--muted);text-align:right;padding-right:6px;transform:translateY(-7px)}
 .tgc{position:relative;height:1152px;border-left:1px solid var(--line);cursor:pointer;background:repeating-linear-gradient(to bottom,transparent 0,transparent 47px,var(--line) 47px,var(--line) 48px)}
@@ -191,12 +191,12 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:5px;p
 .gs-r{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:8px 10px;border-radius:8px;cursor:pointer}
 .gs-r[aria-selected=true]{background:var(--accent-soft)}.gs-r>.badge{justify-self:start}
 .gs-t,.gs-s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gs-more{border:0;background:none;color:var(--accent);padding:6px 10px;cursor:pointer;font:inherit;font-size:12px}
+.gs-more{border:0;background:none;color:var(--accent-text,var(--accent));padding:6px 10px;cursor:pointer;font:inherit;font-size:12px}
 .gs-empty{padding:var(--s4);text-align:center}
 .gs-f{border-top:1px solid var(--line);padding:8px var(--s4);font-size:12px;color:var(--muted)}
 @media(max-width:560px){.gs-wrap{padding-top:4vh}.gs-f{display:none}.gs-r{grid-template-columns:76px minmax(0,1fr)}.gs-r>.badge:last-child{display:none}}
 .nrow{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) var(--s4);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:var(--r);background:var(--surface);flex-wrap:wrap}
-.nrow.p-high{border-left-color:var(--bad)}.nrow.p-normal{border-left-color:var(--accent)}
+.nrow.p-high{border-left-color:var(--bad)}.nrow.p-normal{border-left-color:var(--accent-text,var(--accent))}
 .nrow .nd{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:transparent}.nrow.unread .nd{background:var(--accent)}.nrow.unread .nt{font-weight:600}
 .nt{overflow-wrap:anywhere}.nacts{display:flex;flex-wrap:wrap;gap:2px;margin-left:auto}.nb-btn{height:28px;padding:0 8px;font-size:12px}
 .pdot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px;background:var(--line)}.pdot.p-high{background:var(--bad)}.pdot.p-normal{background:var(--accent)}
@@ -207,7 +207,7 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:5px;p
 .qc-tabs button[aria-selected=true]{color:var(--text);border-color:var(--accent);font-weight:500}
 .qc-scroll{overflow:auto;padding:var(--s4)}.qc-form{display:grid;gap:var(--s3)}.qc-main,.qc-adv{display:grid;gap:var(--s3)}.qc-adv[hidden]{display:none}
 .qc-big{height:44px;font-size:16px}textarea.qc-big{height:auto;line-height:1.45}
-.qc-more{border:0;background:none;color:var(--accent);cursor:pointer;font:inherit;font-size:13px;padding:0;justify-self:start}
+.qc-more{border:0;background:none;color:var(--accent-text,var(--accent));cursor:pointer;font:inherit;font-size:13px;padding:0;justify-self:start}
 .qc-err{color:var(--bad);font-size:13px;padding:0 var(--s4)}.qc-err:empty{display:none}
 .qc-foot{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-top:1px solid var(--line);flex-wrap:wrap}
 .nogrid{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}.note{cursor:pointer}.note:hover{border-color:var(--accent)}
@@ -239,6 +239,13 @@ kbd{font:inherit;font-size:11px;border:1px solid var(--line);border-radius:5px;p
  .head{padding:0 var(--s3)}main{padding:var(--s5) var(--s4)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.accent-picker{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.accent-picker input{appearance:none;width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:50%;overflow:hidden;cursor:pointer;background:transparent}
+.accent-picker input::-webkit-color-swatch-wrapper{padding:0}
+.accent-picker input::-webkit-color-swatch{border:0;border-radius:50%}
+.accent-picker input::-moz-color-swatch{border:0;border-radius:50%}
+.accent-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.accent-form .input{width:13em;max-width:100%}
 </style>
 </head>
 <body>
@@ -1329,7 +1336,7 @@ function fmtDate(s,short,f){if(!s)return '';f=f||Store.get('dateFmt');const[y,m,
  if(f==='dmy')return short?`${d}/${m}`:`${d}/${m}/${y}`;if(f==='mdy')return short?`${m}/${d}`:`${m}/${d}/${y}`;if(f==='ymd')return short?`${m}-${d}`:s;
  return dt.toLocaleDateString(undefined,f==='long'?{day:'numeric',month:'long',...(short?{}:{year:'numeric'})}:{month:'short',day:'numeric',...(short?{}:{year:'numeric'})})}
 /* settings that are exported/imported, with validators */
-const SETSPEC={theme:v=>['system','light','dark'].includes(v),accent:v=>['teal','indigo','amber'].includes(v),density:v=>['comfortable','compact'].includes(v),name:v=>typeof v==='string'&&v.length<=60,
+const SETSPEC={theme:v=>['system','light','dark'].includes(v),accent:v=>['teal','indigo','amber'].includes(v)||isAccentHex(v),density:v=>['comfortable','compact'].includes(v),name:v=>typeof v==='string'&&v.length<=60,
  weekStart:v=>['mon','sun','sat'].includes(v),defPri:v=>['low','medium','high'].includes(v),calView:v=>['month','week','day'].includes(v),dateFmt:v=>['auto','dmy','mdy','ymd','long'].includes(v),
  timeFmt:v=>['auto','12','24'].includes(v),remind:v=>typeof v==='boolean',remTime:v=>typeof v==='string'&&/^\d{2}:\d{2}$/.test(v),defRem:v=>Number.isInteger(v)&&v>=-1&&v<=525600,rules:v=>v===null||validRules(v),notifSrc:v=>v===null||(isObj(v)&&Object.values(v).every(b=>typeof b==='boolean'))};
 const isObj=o=>!!o&&typeof o==='object'&&!Array.isArray(o),isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(new Date(s+'T00:00'));
@@ -1402,16 +1409,45 @@ function restoreFlow(id){const b=Backups.list().find(x=>x.id===id);if(!b)return;
   onConfirm:()=>{const p=b.payload;if(!Backups.add('Automatic backup before restore',true))return bad('Couldn’t save a safety backup (storage full). Export your data first.');applyBackup(p,'replace');UI.toast('Backup restored');refreshSettings()}})}
 
 function setPref(k,v){if(k==='remind')v=v==='true';Store.set(k,v);if(k==='calView')CS.view=v;UI.toast('Saved')}
+const isAccentHex=value=>typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value);
+function parseAccent(input){
+ const value=input.trim();
+ const hex=/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+ if(hex){const digits=hex[1].toLowerCase();return '#'+(digits.length===3?[...digits].map(c=>c+c).join(''):digits)}
+ const rgb=/^rgb\(([^()]*)\)$/i.exec(value);
+ const channels=(rgb?rgb[1]:value).split(',').map(c=>c.trim());
+ if(channels.length!==3||channels.some(c=>!/^\d{1,3}$/.test(c)||Number(c)>255))return null;
+ return '#'+channels.map(c=>Number(c).toString(16).padStart(2,'0')).join('');
+}
+function accentPalette(hex,dark){
+ const rgb=hex.slice(1).match(/../g).map(c=>parseInt(c,16));
+ const luminance=channels=>channels.map(n=>n/255).map(v=>v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4)
+  .reduce((sum,v,i)=>sum+v*[0.2126,0.7152,0.0722][i],0);
+ const mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+ const css=c=>'rgb('+c.join(', ')+')';
+ const soft=mix(dark?[28,32,30]:[255,255,255],rgb,0.13);
+ const target=dark?[255,255,255]:[0,0,0];
+ const backgrounds=[luminance(soft),luminance(dark?[28,32,30]:[239,237,232])];
+ let label=rgb;
+ for(let step=1;step<=20;step++){
+  const l=luminance(label);
+  if(backgrounds.every(b=>(Math.max(b,l)+0.05)/(Math.min(b,l)+0.05)>=4.5))break;
+  label=mix(rgb,target,step/20);
+ }
+ return {'--accent':hex,'--accent-ink':luminance(rgb)>0.179?'#000':'#fff','--accent-text':css(label),'--accent-soft':css(soft)};
+}
 function drawSettings(el){
  const t=todayStr(),g=hGoals(),perm='Notification' in window?Notification.permission:'unsupported',bk=Backups.list(),last=Store.get('lastExport');
  let used=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('workspace:'))used+=(k.length+localStorage.getItem(k).length)*2}}catch(e){}
  const row=(h,sub,ctl)=>`<div class="set"><div><h2>${h}</h2>${sub?`<p class="muted small">${sub}</p>`:''}</div>${ctl}</div>`;
  const seg=(k,o)=>`<div class="seg" data-k="${k}">${o.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(Store.get(k))===String(v)}">${l}</button>`).join('')}</div>`;
  const num=(id,v)=>`<input class="input" type="number" min="1" id="${id}" value="${v}" style="max-width:140px" aria-label="${id}">`;
+ const currentAccent=Store.get('accent'),colour=isAccentHex(currentAccent)?currentAccent:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+ const customAccent=`<form class="accent-form" id="accent-form"><label class="accent-picker"><input id="accent-picker" type="color" value="${esc(colour)}">Pick colour</label><input class="input" id="accent-code" aria-label="HEX or RGB colour" value="${esc(colour)}" required spellcheck="false"><button class="btn" type="submit">Apply</button></form>`;
  const dfs={auto:'Automatic',dmy:'Day/Month/Year',mdy:'Month/Day/Year',ymd:'Year-Month-Day',long:'Long'};
  const permUi=perm==='granted'?UI.badge('Allowed','ok'):perm==='denied'?UI.badge('Blocked in browser','warn'):perm==='default'?'<button class="btn" data-a="perm">Allow notifications</button>':UI.badge('Not supported');
  el.innerHTML=`<div class="page">${pageHead('Settings','Saved on this device only. Nothing is sent anywhere.')}
- <div class="card"><h2>Appearance</h2>${row('Theme','',seg('theme',[['system','System'],['light','Light'],['dark','Dark']]))}${row('Accent colour','',seg('accent',[['teal','Teal'],['indigo','Indigo'],['amber','Amber']]))}${row('Density','Compact tightens spacing.',seg('density',[['comfortable','Comfortable'],['compact','Compact']]))}</div>
+ <div class="card"><h2>Appearance</h2>${row('Theme','',seg('theme',[['system','System'],['light','Light'],['dark','Dark']]))}${row('Accent colour','',seg('accent',[['teal','Teal'],['indigo','Indigo'],['amber','Amber']]))}${row('Custom colour','Enter a HEX or RGB value, e.g. #8B5CF6 or rgb(139, 92, 246).',customAccent)}${row('Density','Compact tightens spacing.',seg('density',[['comfortable','Comfortable'],['compact','Compact']]))}</div>
  <div class="card"><h2>General</h2>${row('Display name','Used in the Dashboard greeting.',`<input class="input" id="p-name" value="${esc(Store.get('name'))}" style="max-width:200px" aria-label="Display name">`)}
   ${row('Start of week','Affects calendar, weekly stats and streaks.',seg('weekStart',[['mon','Monday'],['sun','Sunday'],['sat','Saturday']]))}${row('Default task priority','',seg('defPri',[['low','Low'],['medium','Medium'],['high','High']]))}
   ${row('Default calendar view','',seg('calView',[['month','Month'],['week','Week'],['day','Day']]))}
@@ -1430,6 +1466,18 @@ function drawSettings(el){
   <div class="set" style="display:block"><h2>Restore backup</h2>${bk.length?bk.map(b=>`<div class="li"><div style="flex:1;min-width:0"><div>${esc(b.label)}</div><div class="muted small">${esc(new Date(b.at).toLocaleString())}, ${esc(counts(b.payload))}</div></div><button class="btn" data-a="restore" data-id="${b.id}">Restore</button><button class="btn icon ghost" data-a="del-backup" data-id="${b.id}" aria-label="Delete backup">${icon('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div>`).join(''):'<p class="muted small">No backups yet.</p>'}</div>
   ${row('Clear all data','Permanently removes everything on this device.','<button class="btn" data-a="clear" style="color:var(--bad)">Clear all data</button>')}
   <p class="muted small">Using about ${Math.max(1,Math.round(used/1024))} KB of browser storage (limit is usually around 5 MB). Browser storage can be cleared by the browser, so export a file now and then.</p></div></div>`;
+ const picker=$('#accent-picker',el),code=$('#accent-code',el);
+ function saveColour(value){
+  Store.set('accent',value);picker.value=value;code.value=value;code.setCustomValidity('');
+  el.querySelectorAll('[data-k="accent"] button').forEach(b=>b.setAttribute('aria-pressed','false'));
+ }
+ picker.oninput=()=>saveColour(picker.value);
+ code.oninput=()=>code.setCustomValidity('');
+ $('#accent-form',el).onsubmit=e=>{
+  e.preventDefault();const value=parseAccent(code.value);
+  if(value){saveColour(value);UI.toast('Colour saved')}
+  else{code.setCustomValidity('Enter a 3- or 6-digit HEX colour or three RGB values from 0 to 255.');code.reportValidity()}
+ };
  const keep=()=>{const s=el.scrollTop;drawSettings(el);el.scrollTop=s};
  el.onclick=e=>{const sb=e.target.closest('.seg button');if(sb){setPref(sb.parentElement.dataset.k,sb.dataset.v);return keep()}
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
@@ -1624,6 +1672,9 @@ document.addEventListener('keydown',e=>{const typing=/^(INPUT|TEXTAREA|SELECT)$/
 const mq=matchMedia('(prefers-color-scheme: dark)');
 function applyPrefs(){const r=document.documentElement,t=Store.get('theme');
  r.dataset.theme=t==='system'?(mq.matches?'dark':'light'):t;r.dataset.accent=Store.get('accent');r.dataset.density=Store.get('density');
+ const custom=Store.get('accent');
+ if(isAccentHex(custom)){Object.entries(accentPalette(custom,r.dataset.theme==='dark')).forEach(([k,v])=>r.style.setProperty(k,v))}
+ else{['--accent','--accent-ink','--accent-text','--accent-soft'].forEach(k=>r.style.removeProperty(k))}
  $('#app').classList.toggle('collapsed',Store.get('collapsed'));$('#bell').innerHTML=icon('<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/>')+(Notif.unread()>0?'<i class="dot"></i>':'')}
 Store.on(applyPrefs);mq.addEventListener('change',applyPrefs);
 
